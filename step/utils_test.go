@@ -91,6 +91,11 @@ func Test_filterSPMAdditionalOptions(t *testing.T) {
 			xcodebuildAdditionalOptions: []string{"-scheme", "MyScheme", "-skipPackagePluginValidation", "-skipMacroValidation", "-clonedSourcePackagesDirPath", "/path/to/packages"},
 			want:                        []string{"-skipPackagePluginValidation", "-skipMacroValidation", "-clonedSourcePackagesDirPath", "/path/to/packages"},
 		},
+		{
+			name:                        "with package registry options",
+			xcodebuildAdditionalOptions: []string{"-scheme", "MyScheme", "-packageDependencySCMToRegistryTransformation", "useRegistryIdentityAndSources", "-packageAuthorizationProvider", "netrc", "-defaultPackageRegistryURL", "https://registry.example.com"},
+			want:                        []string{"-packageDependencySCMToRegistryTransformation", "useRegistryIdentityAndSources", "-packageAuthorizationProvider", "netrc", "-defaultPackageRegistryURL", "https://registry.example.com"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

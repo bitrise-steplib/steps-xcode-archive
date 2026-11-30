@@ -33,7 +33,7 @@ func generateAdditionalOptions(platform string, customOptions []string) []string
 
 func filterSPMAdditionalOptions(xcodebuildAdditionalOptions []string) []string {
 	var knownSPMFlags = []string{"-skipPackagePluginValidation", "-skipMacroValidation", "-skipPackageUpdates", "-disableAutomaticPackageResolution", "-onlyUsePackageVersionsFromResolvedFile"}
-	var knownSPMParams = []string{"-clonedSourcePackagesDirPath"}
+	var knownSPMParams = []string{"-clonedSourcePackagesDirPath", "-packageDependencySCMToRegistryTransformation", "-packageAuthorizationProvider", "-defaultPackageRegistryURL"}
 
 	filteredShowbuildsettingsOptions := []string{}
 	for i, option := range xcodebuildAdditionalOptions {
