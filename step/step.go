@@ -1128,7 +1128,7 @@ func logOptionDiagnostics(logger log.Logger, diagnostics []xcodecommand.Diagnost
 	}
 }
 
-// resolvePackages runs the package resolution with the standard outputs, as the v1 model did.
+// resolvePackages runs the package resolution, streaming xcodebuild's output to the Step log.
 func (s XcodebuildArchiver) resolvePackages(cmd xcodecommand.Command) error {
 	c := cmd.Create(s.cmdFactory, &command.Opts{Stdout: os.Stdout, Stderr: os.Stderr})
 
