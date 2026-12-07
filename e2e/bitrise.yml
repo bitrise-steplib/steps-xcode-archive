@@ -163,7 +163,6 @@ workflows:
         - certificate_url: $BLTD_APPLE_CERTIFICATE_URL_LIST
         - certificate_passphrase: $BLTD_APPLE_CERTIFICATE_PASSPHRASE_LIST
         - provisioning_profile_url: $BLTD_PROVISIONING_PROFILE_URL_LIST
-        - install_defaults: "no"
         - keychain_path: $BITRISE_KEYCHAIN_PATH
         - keychain_password: $BITRISE_KEYCHAIN_PASSWORD
     - path::./:
