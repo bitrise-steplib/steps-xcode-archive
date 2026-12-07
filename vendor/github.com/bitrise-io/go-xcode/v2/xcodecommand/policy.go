@@ -2,12 +2,11 @@ package xcodecommand
 
 import "slices"
 
-// actionPolicy is a command's policy for additional options; anything not listed passes.
+// actionPolicy names a command and the flags it refuses; any other option passes to the
+// merge, which lays it over the command's own.
 type actionPolicy struct {
 	name       string
 	rejections []rejection
-	defaults   []string // derived keys the user's option replaces
-	appendable []string // repeatable keys where derived and user entries both stay
 }
 
 // rejection is a set of flags a command refuses for one shared reason. An option naming
@@ -60,8 +59,7 @@ var (
 	// Test flags xcodebuild accepts and ignores outside a test action (verified on archive,
 	// Xcode 26.5 and 27.0). The test flags it refuses there (-testPlan, -enableCodeCoverage,
 	// -testLanguage, -testRegion, -testProductsPath: "only supported when testing"; -xctestrun
-	// next to -scheme, and -scheme, -project, -workspace or -testProductsPath next to
-	// -xctestrun) need no line: the build fails on them with xcodebuild's own message.
+	// next to -scheme) need no line: the build fails on them with xcodebuild's own message.
 	testOnly = rejection{
 		reason: "It applies to test actions only, and xcodebuild ignores it here.",
 		flags: []string{

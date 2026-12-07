@@ -78,17 +78,17 @@ func (r testRunOptions) options() (Options, error) {
 	for _, id := range r.skipTesting {
 		opts = append(opts, Option{Kind: ColonOption, Name: "-skip-testing", Value: id})
 	}
-	return appendValue(opts, "-collect-test-diagnostics", r.collectTestDiagnostics), nil
+	// a default: the user's -collect-test-diagnostics replaces it. The selection flags and
+	// -destination above stay next to the user's copies: xcodebuild applies -only-testing
+	// before -skip-testing, and runs on every destination.
+	return appendDefault(opts, "-collect-test-diagnostics", r.collectTestDiagnostics), nil
 }
 
-// testRunPolicy is the policy shared by the test actions: selection flags and -destination
-// are appendable (xcodebuild applies -only-testing before -skip-testing, and runs on
-// every destination), -collect-test-diagnostics is a default.
+// testRunPolicy is the policy shared by the test actions: the mode switches, -json and
+// whatever extra each refuses.
 func testRunPolicy(name string, extra ...rejection) actionPolicy {
 	return actionPolicy{
 		name:       name,
 		rejections: append([]rejection{modeSwitching, silentLog}, extra...),
-		defaults:   []string{"-collect-test-diagnostics"},
-		appendable: []string{"-only-testing", "-skip-testing", "-only-test-configuration", "-skip-test-configuration", "-destination", "-arch"},
 	}
 }

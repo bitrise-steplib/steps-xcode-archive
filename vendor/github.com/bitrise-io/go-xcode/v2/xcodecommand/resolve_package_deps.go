@@ -34,14 +34,13 @@ func ResolvePackages(params ResolvePackagesParams) (Command, error) {
 	// clean archive -test-iterations 2 -skipMacroValidation FOO=1 -> -skipMacroValidation FOO=1
 	var user, leftOut Options
 	for _, o := range params.AdditionalOptions {
-		o.user = true
 		if _, rejected := resolvePackagesPolicy.rejects(o); o.Kind == Action || o.Kind == Unknown || rejected {
 			leftOut = append(leftOut, o)
 		} else {
 			user = append(user, o)
 		}
 	}
-	cmd := Command{args: merge(opts, user, resolvePackagesPolicy).Args()}
+	cmd := Command{args: merge(opts, user).Args()}
 	if len(leftOut) > 0 {
 		cmd.diagnostics = []Diagnostic{report(LeftOut, leftOut[0], "%s left out of package resolution; the Step's main command gets the full xcodebuild_options.", leftOut.quoted())}
 	}

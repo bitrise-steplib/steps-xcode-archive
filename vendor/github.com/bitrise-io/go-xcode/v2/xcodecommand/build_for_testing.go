@@ -37,6 +37,4 @@ func BuildForTesting(params BuildForTestingParams) (Command, error) {
 var buildForTestingPolicy = actionPolicy{
 	name:       ActionBuildForTesting,
 	rejections: []rejection{modeSwitching, silentLog},
-	defaults:   []string{"-destination"},
-	appendable: []string{"-arch"},
 }

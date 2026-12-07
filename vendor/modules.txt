@@ -15,7 +15,7 @@ github.com/bitrise-io/bitrise-build-cache-cli/v2/pkg/status
 ## explicit; go 1.19
 github.com/bitrise-io/go-pkcs12
 github.com/bitrise-io/go-pkcs12/internal/rc2
-# github.com/bitrise-io/go-plist v0.0.0-20210301100253-4b1a112ccd10
+# github.com/bitrise-io/go-plist v1.0.0
 ## explicit; go 1.15
 github.com/bitrise-io/go-plist
 # github.com/bitrise-io/go-steputils v1.0.6
@@ -35,10 +35,8 @@ github.com/bitrise-io/go-utils/fileutil
 github.com/bitrise-io/go-utils/httputil
 github.com/bitrise-io/go-utils/log
 github.com/bitrise-io/go-utils/pathutil
-github.com/bitrise-io/go-utils/pretty
 github.com/bitrise-io/go-utils/progress
-github.com/bitrise-io/go-utils/sliceutil
-# github.com/bitrise-io/go-utils/v2 v2.0.0-alpha.39
+# github.com/bitrise-io/go-utils/v2 v2.0.0-alpha.40
 ## explicit; go 1.21
 github.com/bitrise-io/go-utils/v2/analytics
 github.com/bitrise-io/go-utils/v2/command
@@ -58,13 +56,7 @@ github.com/bitrise-io/go-utils/v2/sliceutil
 github.com/bitrise-io/go-xcode/certificateutil
 github.com/bitrise-io/go-xcode/exportoptions
 github.com/bitrise-io/go-xcode/models
-github.com/bitrise-io/go-xcode/xcodebuild
-github.com/bitrise-io/go-xcode/xcodeproject/schemeint
-github.com/bitrise-io/go-xcode/xcodeproject/serialized
-github.com/bitrise-io/go-xcode/xcodeproject/xcodeproj
-github.com/bitrise-io/go-xcode/xcodeproject/xcscheme
-github.com/bitrise-io/go-xcode/xcodeproject/xcworkspace
-# github.com/bitrise-io/go-xcode/v2 v2.0.0-alpha.90.0.20261030194255-bf30bf405817
+# github.com/bitrise-io/go-xcode/v2 v2.0.0-alpha.97
 ## explicit; go 1.23
 github.com/bitrise-io/go-xcode/v2/autocodesign
 github.com/bitrise-io/go-xcode/v2/autocodesign/certdownloader
@@ -90,11 +82,15 @@ github.com/bitrise-io/go-xcode/v2/profileutil
 github.com/bitrise-io/go-xcode/v2/timeutil
 github.com/bitrise-io/go-xcode/v2/xcarchive
 github.com/bitrise-io/go-xcode/v2/xcconfig
+github.com/bitrise-io/go-xcode/v2/xcodebuild
 github.com/bitrise-io/go-xcode/v2/xcodecache
 github.com/bitrise-io/go-xcode/v2/xcodecommand
+github.com/bitrise-io/go-xcode/v2/xcodeproject
 github.com/bitrise-io/go-xcode/v2/xcodeproject/serialized
 github.com/bitrise-io/go-xcode/v2/xcodeproject/xcodeproj
+github.com/bitrise-io/go-xcode/v2/xcodeproject/xcodeproj/internal/xcproj
 github.com/bitrise-io/go-xcode/v2/xcodeproject/xcscheme
+github.com/bitrise-io/go-xcode/v2/xcodeproject/xcworkspace
 github.com/bitrise-io/go-xcode/v2/xcodeversion
 # github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc
 ## explicit
@@ -176,6 +172,9 @@ github.com/stretchr/testify/assert
 github.com/stretchr/testify/assert/yaml
 github.com/stretchr/testify/mock
 github.com/stretchr/testify/require
+# github.com/tailscale/hujson v0.0.0-20250605163823-992244df8c5a
+## explicit; go 1.23
+github.com/tailscale/hujson
 # github.com/tklauser/go-sysconf v0.3.15
 ## explicit; go 1.23.0
 github.com/tklauser/go-sysconf
@@ -202,6 +201,8 @@ golang.org/x/term
 golang.org/x/text/transform
 golang.org/x/text/unicode/norm
 # golang.org/x/xerrors v0.0.0-20200804184101-5ec99f83aff1
+## explicit; go 1.11
+# gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c
 ## explicit; go 1.11
 # gopkg.in/yaml.v3 v3.0.1
 ## explicit

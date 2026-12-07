@@ -31,11 +31,7 @@ func Archive(params ArchiveParams) (Command, error) {
 	return assemble(opts, params.AdditionalOptions, archivePolicy)
 }
 
-// The step's -destination is a fallback the user's replaces; -arch is repeatable. The
-// other build actions follow the same rule.
 var archivePolicy = actionPolicy{
 	name:       ActionArchive,
 	rejections: []rejection{modeSwitching, silentLog, testOnly},
-	defaults:   []string{"-destination"},
-	appendable: []string{"-arch"},
 }

@@ -25,7 +25,7 @@ func Analyze(params AnalyzeParams) (Command, error) {
 		xcconfigPath:  params.XCConfigPath,
 		sdk:           params.SDK,
 	}.options()...)
-	opts = appendValue(opts, "-resultBundlePath", params.ResultBundlePath)
+	opts = appendDefault(opts, "-resultBundlePath", params.ResultBundlePath)
 	opts = appendCodeSigningAllowed(opts, params.DisableCodeSigning)
 
 	return assemble(opts, params.AdditionalOptions, analyzePolicy)
@@ -34,6 +34,4 @@ func Analyze(params AnalyzeParams) (Command, error) {
 var analyzePolicy = actionPolicy{
 	name:       ActionAnalyze,
 	rejections: []rejection{modeSwitching, silentLog, testOnly},
-	defaults:   []string{"-destination", "-resultBundlePath"},
-	appendable: []string{"-arch"},
 }

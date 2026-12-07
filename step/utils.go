@@ -17,12 +17,15 @@ import (
 // accepts: the Swift package flags and build setting overrides.
 func filterSPMAdditionalOptions(opts xcodecommand.Options) xcodecommand.Options {
 	spmFlags := map[string]bool{
-		"-skipPackagePluginValidation":            true,
-		"-skipMacroValidation":                    true,
-		"-skipPackageUpdates":                     true,
-		"-disableAutomaticPackageResolution":      true,
-		"-onlyUsePackageVersionsFromResolvedFile": true,
-		"-clonedSourcePackagesDirPath":            true,
+		"-skipPackagePluginValidation":                  true,
+		"-skipMacroValidation":                          true,
+		"-skipPackageUpdates":                           true,
+		"-disableAutomaticPackageResolution":            true,
+		"-onlyUsePackageVersionsFromResolvedFile":       true,
+		"-clonedSourcePackagesDirPath":                  true,
+		"-packageDependencySCMToRegistryTransformation": true,
+		"-packageAuthorizationProvider":                 true,
+		"-defaultPackageRegistryURL":                    true,
 	}
 
 	return opts.Filter(func(o xcodecommand.Option) bool {

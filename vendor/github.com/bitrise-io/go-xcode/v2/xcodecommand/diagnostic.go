@@ -80,18 +80,18 @@ func (opts Options) Diagnostics() []Diagnostic {
 // lint reports what the command found in the user's options: per option, what its policy
 // refuses; per flag, what became of the user's copies next to the Step's. The parser's
 // findings are not repeated; Options.Diagnostics has them.
-func lint(merged Options, policy actionPolicy) []Diagnostic {
+func lint(line merged, policy actionPolicy) []Diagnostic {
 	var diagnostics []Diagnostic
-	for _, o := range merged {
-		if !o.user {
+	for _, p := range line {
+		if !p.user {
 			continue
 		}
-		if d, refused := policy.refusal(o); refused {
+		if d, refused := policy.refusal(p.Option); refused {
 			diagnostics = append(diagnostics, d)
 		}
 	}
-	for _, g := range merged.byFlag() {
-		diagnostics = append(diagnostics, g.findings(merged, policy)...)
+	for _, g := range line.byFlag() {
+		diagnostics = append(diagnostics, g.findings(line, policy)...)
 	}
 	return diagnostics
 }
@@ -163,28 +163,28 @@ func setsAll(opts Options, flags []string) bool {
 // belong to "-quiet". step holds the Step's copies, dropped or not, user the user's.
 type flagGroup struct {
 	name       string
-	step, user Options
+	step, user merged
 }
 
 // byFlag groups the flags and build settings by name, in order of first appearance.
 // Actions and unparsed arguments have no group.
-func (opts Options) byFlag() []flagGroup {
+func (m merged) byFlag() []flagGroup {
 	var groups []flagGroup
 	at := map[string]int{}
-	for _, o := range opts {
-		if o.Kind == Action || o.Kind == Unknown {
+	for _, p := range m {
+		if p.Kind == Action || p.Kind == Unknown {
 			continue
 		}
-		i, ok := at[o.Name]
+		i, ok := at[p.Name]
 		if !ok {
 			i = len(groups)
-			at[o.Name] = i
-			groups = append(groups, flagGroup{name: o.Name})
+			at[p.Name] = i
+			groups = append(groups, flagGroup{name: p.Name})
 		}
-		if o.user {
-			groups[i].user = append(groups[i].user, o)
+		if p.user {
+			groups[i].user = append(groups[i].user, p)
 		} else {
-			groups[i].step = append(groups[i].step, o)
+			groups[i].step = append(groups[i].step, p)
 		}
 	}
 	return groups
@@ -199,18 +199,19 @@ const ignoredUserDefault = "%q is written with \"=\". xcodebuild reads it as a u
 // xcodebuild's own message: a repeated value option ("may only be provided once"), a
 // value given to a switch as "-quiet YES" (an unknown build action) or "-quiet:YES" (an
 // invalid option). Every fact is in the group, so no rule needs another pass.
-func (g flagGroup) findings(all Options, policy actionPolicy) []Diagnostic {
+func (g flagGroup) findings(all merged, policy actionPolicy) []Diagnostic {
 	if len(g.user) == 0 {
 		return nil
 	}
 	var diagnostics []Diagnostic
+	user := g.user.options()
 
 	// The Step's copy yielded to the user's copies of the same form: identical ones are
 	// redundant, a different one overrides it. A copy of another form ("-quiet YES" next to
 	// the Step's -quiet) is one xcodebuild refuses.
 	if len(g.step) > 0 && g.step[0].dropped {
-		step := g.step[0]
-		same := g.user.Filter(func(o Option) bool { return o.Kind == step.Kind && o.key() == step.key() })
+		step := g.step[0].Option
+		same := user.Filter(func(o Option) bool { return o.Kind == step.Kind && o.Name == step.Name })
 		switch {
 		case len(same) == 0:
 		case same.allEqual(step):
@@ -224,12 +225,15 @@ func (g flagGroup) findings(all Options, policy actionPolicy) []Diagnostic {
 	// group, the Step's or the user's, says the flag takes no value; otherwise the message
 	// names the value the build uses instead: the Step's copy while it is on the command
 	// line, else the user's own, unless the policy rejects it.
-	sw, isSwitch := g.all().last(func(o Option) bool { return o.Kind == Switch })
-	applied, found := g.step.last(func(o Option) bool { return o.Kind == ValueOption && !o.dropped })
+	sw, isSwitch := g.all().last(func(p placed) bool { return p.Kind == Switch })
+	applied, found := g.step.last(func(p placed) bool { return p.Kind == ValueOption && !p.dropped })
 	if !found {
-		applied, found = g.user.last(func(o Option) bool { _, rejected := policy.rejects(o); return o.Kind == ValueOption && !rejected })
+		applied, found = g.user.last(func(p placed) bool {
+			_, rejected := policy.rejects(p.Option)
+			return p.Kind == ValueOption && !rejected
+		})
 	}
-	for _, u := range g.user.Filter(func(o Option) bool { return o.Kind == UserDefault }) {
+	for _, u := range user.Filter(func(o Option) bool { return o.Kind == UserDefault }) {
 		switch {
 		case isSwitch:
 			// -allowProvisioningUpdates=YES next to the Step's -allowProvisioningUpdates; -quiet -quiet=YES
@@ -237,7 +241,7 @@ func (g flagGroup) findings(all Options, policy actionPolicy) []Diagnostic {
 		case found && applied.user:
 			// -destination generic/platform=tvOS -destination=generic/platform=watchOS
 			diagnostics = append(diagnostics, report(SuspiciousUserDefault, u, ignoredUserDefault+"and uses your %q instead. Change that one to %s %s to apply it, or remove it.", u, applied, u.Name, shellQuoted(u.Value)))
-		case found && slices.Contains(policy.defaults, applied.key()):
+		case found && applied.fallback:
 			// -destination=generic/platform=tvOS next to the Step's default: the "-flag value" form replaces it
 			diagnostics = append(diagnostics, report(SuspiciousUserDefault, u, ignoredUserDefault+"and uses the Step's %q instead. Use %s %s to apply it, or remove it.", u, applied, u.Name, shellQuoted(u.Value)))
 		case found:
@@ -253,12 +257,12 @@ func (g flagGroup) findings(all Options, policy actionPolicy) []Diagnostic {
 	// Step's API key flags, or the user's own. One line, for the user's copy in the form the
 	// flag takes; "-allowProvisioningUpdates YES" is one xcodebuild refuses. A command whose
 	// Step lacks the input gets the hint's otherwise text, if it has one.
-	if in, ok := stepInputFlags[g.name]; ok && len(g.step) == 0 && !setsAll(all, in.satisfied) {
+	if in, ok := stepInputFlags[g.name]; ok && len(g.step) == 0 && !setsAll(all.options(), in.satisfied) {
 		hint := in.hint
 		if !in.appliesTo(policy.name) {
 			hint = in.otherwise
 		}
-		if u, found := g.user.last(func(o Option) bool { return o.Kind == in.kind }); found && hint != "" {
+		if u, found := user.last(func(o Option) bool { return o.Kind == in.kind }); found && hint != "" {
 			d := report(PreferStepInput, u, "%q %s", u, hint)
 			d.Informational = in.informational
 			diagnostics = append(diagnostics, d)
@@ -269,7 +273,7 @@ func (g flagGroup) findings(all Options, policy actionPolicy) []Diagnostic {
 
 // alreadySet says who set the switch sw, for a message about a value given to it; nothing
 // when the merge dropped it, as a copy of the user's took its place.
-func alreadySet(sw Option) string {
+func alreadySet(sw placed) string {
 	switch {
 	case sw.dropped:
 		return ""
@@ -281,7 +285,7 @@ func alreadySet(sw Option) string {
 }
 
 // all is the group in command line order: the Step's copies, then the user's.
-func (g flagGroup) all() Options {
+func (g flagGroup) all() merged {
 	return append(slices.Clone(g.step), g.user...)
 }
 
@@ -293,6 +297,16 @@ func (opts Options) last(keep func(Option) bool) (Option, bool) {
 		}
 	}
 	return Option{}, false
+}
+
+// last is the last placed option for which keep is true.
+func (m merged) last(keep func(placed) bool) (placed, bool) {
+	for i := len(m) - 1; i >= 0; i-- {
+		if keep(m[i]) {
+			return m[i], true
+		}
+	}
+	return placed{}, false
 }
 
 // allEqual says whether every option renders as o does.
