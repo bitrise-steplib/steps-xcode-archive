@@ -63,6 +63,11 @@ func Test_filterSPMAdditionalOptions(t *testing.T) {
 			want:              []string{"CODE_SIGNING_ALLOWED=NO", "-IDEPackageSupportUseBuiltinSCM=YES"},
 		},
 		{
+			name:              "package flag missing its value",
+			xcodebuildOptions: "-skipMacroValidation -clonedSourcePackagesDirPath",
+			want:              []string{"-skipMacroValidation"},
+		},
+		{
 			name:              "with package registry options",
 			xcodebuildOptions: "-scheme MyScheme -packageDependencySCMToRegistryTransformation useRegistryIdentityAndSources -packageAuthorizationProvider netrc -defaultPackageRegistryURL https://registry.example.com",
 			want:              []string{"-packageDependencySCMToRegistryTransformation", "useRegistryIdentityAndSources", "-packageAuthorizationProvider", "netrc", "-defaultPackageRegistryURL", "https://registry.example.com"},

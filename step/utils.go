@@ -30,7 +30,9 @@ func filterSPMAdditionalOptions(opts xcodecommand.Options) xcodecommand.Options 
 	}
 
 	return opts.Filter(func(o xcodecommand.Option) bool {
-		return o.Kind == xcodecommand.BuildSetting || o.Kind == xcodecommand.UserDefault || spmFlags[o.Name]
+		// A package flag missing its value (Unknown) would make -showBuildSettings fail before the
+		// archive reports it with xcodebuild's own message.
+		return o.Kind == xcodecommand.BuildSetting || o.Kind == xcodecommand.UserDefault || (spmFlags[o.Name] && o.Kind != xcodecommand.Unknown)
 	})
 }
 
