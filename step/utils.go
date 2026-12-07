@@ -14,7 +14,8 @@ import (
 )
 
 // filterSPMAdditionalOptions narrows the xcodebuild_options input to what -showBuildSettings
-// accepts: the Swift package flags and build setting overrides.
+// accepts: the Swift package flags, build setting overrides and user defaults
+// (-IDEPackageSupportUseBuiltinSCM=YES changes how packages are fetched).
 func filterSPMAdditionalOptions(opts xcodecommand.Options) xcodecommand.Options {
 	spmFlags := map[string]bool{
 		"-skipPackagePluginValidation":                  true,
@@ -29,7 +30,7 @@ func filterSPMAdditionalOptions(opts xcodecommand.Options) xcodecommand.Options 
 	}
 
 	return opts.Filter(func(o xcodecommand.Option) bool {
-		return o.Kind == xcodecommand.BuildSetting || spmFlags[o.Name]
+		return o.Kind == xcodecommand.BuildSetting || o.Kind == xcodecommand.UserDefault || spmFlags[o.Name]
 	})
 }
 

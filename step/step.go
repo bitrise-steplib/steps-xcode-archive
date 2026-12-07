@@ -323,7 +323,7 @@ func (s XcodebuildArchiveConfigParser) ProcessInputs() (Config, error) {
 		if used == "" {
 			used = "none"
 		}
-		s.logger.Printf("Not all xcodebuild_options are used to read the project's build settings, only KEY=VALUE overrides and Swift package flags: %s", used)
+		s.logger.Printf("Not all xcodebuild_options are used to read the project's build settings, only KEY=VALUE build settings, -Name=value user defaults and Swift package flags: %s", used)
 	}
 
 	// Open Xcode project
