@@ -13,27 +13,31 @@ import (
 	"github.com/bitrise-io/go-xcode/v2/xcodecommand"
 )
 
-// filterSPMAdditionalOptions narrows the xcodebuild_options input to what -showBuildSettings
-// accepts: the Swift package flags, build setting overrides and user defaults
-// (-IDEPackageSupportUseBuiltinSCM=YES changes how packages are fetched).
-func filterSPMAdditionalOptions(opts xcodecommand.Options) xcodecommand.Options {
-	spmFlags := map[string]bool{
-		"-skipPackagePluginValidation":                  true,
-		"-skipMacroValidation":                          true,
-		"-skipPackageUpdates":                           true,
-		"-disableAutomaticPackageResolution":            true,
-		"-onlyUsePackageVersionsFromResolvedFile":       true,
-		"-clonedSourcePackagesDirPath":                  true,
-		"-packageDependencySCMToRegistryTransformation": true,
-		"-packageAuthorizationProvider":                 true,
-		"-defaultPackageRegistryURL":                    true,
-	}
+// showBuildSettingsSPMFlags are the Swift package flags -showBuildSettings accepts.
+var showBuildSettingsSPMFlags = map[string]bool{
+	"-skipPackagePluginValidation":                  true,
+	"-skipMacroValidation":                          true,
+	"-skipPackageUpdates":                           true,
+	"-disableAutomaticPackageResolution":            true,
+	"-onlyUsePackageVersionsFromResolvedFile":       true,
+	"-clonedSourcePackagesDirPath":                  true,
+	"-packageDependencySCMToRegistryTransformation": true,
+	"-packageAuthorizationProvider":                 true,
+	"-defaultPackageRegistryURL":                    true,
+}
 
-	return opts.Filter(func(o xcodecommand.Option) bool {
-		// A package flag missing its value (Unknown) would make -showBuildSettings fail before the
-		// archive reports it with xcodebuild's own message.
-		return o.Kind == xcodecommand.BuildSetting || o.Kind == xcodecommand.UserDefault || (spmFlags[o.Name] && o.Kind != xcodecommand.Unknown)
-	})
+// usedForShowBuildSettings reports whether -showBuildSettings accepts the option: a Swift package
+// flag, build setting override or user default (-IDEPackageSupportUseBuiltinSCM=YES changes how
+// packages are fetched).
+func usedForShowBuildSettings(o xcodecommand.Option) bool {
+	// A package flag missing its value (Unknown) would make -showBuildSettings fail before the
+	// archive reports it with xcodebuild's own message.
+	return o.Kind == xcodecommand.BuildSetting || o.Kind == xcodecommand.UserDefault || (showBuildSettingsSPMFlags[o.Name] && o.Kind != xcodecommand.Unknown)
+}
+
+// filterSPMAdditionalOptions narrows the xcodebuild_options input to what -showBuildSettings accepts.
+func filterSPMAdditionalOptions(opts xcodecommand.Options) xcodecommand.Options {
+	return opts.Filter(usedForShowBuildSettings)
 }
 
 func determineExportMethod(desiredExportMethod string, archiveExportMethod exportoptions.Method, logger log.Logger) (exportoptions.Method, error) {

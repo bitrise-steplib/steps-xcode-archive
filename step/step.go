@@ -318,12 +318,9 @@ func (s XcodebuildArchiveConfigParser) ProcessInputs() (Config, error) {
 	}
 
 	showbuildSettingsAdditionalOptions := filterSPMAdditionalOptions(config.XcodebuildAdditionalOptions)
-	if len(showbuildSettingsAdditionalOptions) != len(config.XcodebuildAdditionalOptions) {
-		used := strings.Join(showbuildSettingsAdditionalOptions.Args(), " ")
-		if used == "" {
-			used = "none"
-		}
-		s.logger.Printf("Not all xcodebuild_options are used to read the project's build settings, only KEY=VALUE build settings, -Name=value user defaults and Swift package flags: %s", used)
+	ignored := config.XcodebuildAdditionalOptions.Filter(func(o xcodecommand.Option) bool { return !usedForShowBuildSettings(o) })
+	if len(ignored) > 0 {
+		s.logger.Printf("Additional options (`xcodebuild_options`) were filtered and not used to read build settings: %s", strings.Join(ignored.Args(), " "))
 	}
 
 	// Open Xcode project
@@ -892,7 +889,6 @@ and use 'Export iOS and tvOS Xcode archive' step to export an App Clip.`, opts.S
 	}
 	archivePth := filepath.Join(tmpDir, opts.ArtifactName+".xcarchive")
 
-	// The platform destination is a default: a -destination in the additional options replaces it.
 	archiveCmd, err := xcodecommand.Archive(xcodecommand.ArchiveParams{
 		ProjectPath:       opts.ProjectPath,
 		Scheme:            opts.Scheme,
@@ -1114,10 +1110,6 @@ is available in the $BITRISE_IDEDISTRIBUTION_LOGS_PATH environment variable`)
 	return out, nil
 }
 
-// logOptionDiagnostics reports findings about the xcodebuild_options input: the parser's
-// when the inputs are read, a command's when it is assembled. A finding is a note when the
-// command line does what the user meant, and a warning when xcodebuild accepts the option
-// and does something else with it.
 func logOptionDiagnostics(logger log.Logger, diagnostics []xcodecommand.Diagnostic) {
 	for _, d := range diagnostics {
 		if d.Informational {
@@ -1128,7 +1120,6 @@ func logOptionDiagnostics(logger log.Logger, diagnostics []xcodecommand.Diagnost
 	}
 }
 
-// resolvePackages runs the package resolution, streaming xcodebuild's output to the Step log.
 func (s XcodebuildArchiver) resolvePackages(cmd xcodecommand.Command) error {
 	c := cmd.Create(s.cmdFactory, &command.Opts{Stdout: os.Stdout, Stderr: os.Stderr})
 
