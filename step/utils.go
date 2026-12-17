@@ -4,54 +4,40 @@ import (
 	"bufio"
 	"fmt"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/bitrise-io/go-utils/v2/fileutil"
 	"github.com/bitrise-io/go-utils/v2/log"
 	"github.com/bitrise-io/go-utils/v2/log/colorstring"
 	"github.com/bitrise-io/go-xcode/exportoptions"
+	"github.com/bitrise-io/go-xcode/v2/xcodecommand"
 )
 
-func generateAdditionalOptions(platform string, customOptions []string) []string {
-	destination := "generic/platform=" + platform
-	destinationOptions := []string{"-destination", destination}
-
-	var options []string
-	if len(customOptions) != 0 {
-		if !slices.Contains(customOptions, "-destination") {
-			options = append(options, destinationOptions...)
-		}
-
-		options = append(options, customOptions...)
-	} else {
-		options = append(options, destinationOptions...)
-	}
-
-	return options
+// showBuildSettingsSPMFlags are the Swift package flags -showBuildSettings accepts.
+var showBuildSettingsSPMFlags = map[string]bool{
+	"-skipPackagePluginValidation":                  true,
+	"-skipMacroValidation":                          true,
+	"-skipPackageUpdates":                           true,
+	"-disableAutomaticPackageResolution":            true,
+	"-onlyUsePackageVersionsFromResolvedFile":       true,
+	"-clonedSourcePackagesDirPath":                  true,
+	"-packageDependencySCMToRegistryTransformation": true,
+	"-packageAuthorizationProvider":                 true,
+	"-defaultPackageRegistryURL":                    true,
 }
 
-func filterSPMAdditionalOptions(xcodebuildAdditionalOptions []string) []string {
-	var knownSPMFlags = []string{"-skipPackagePluginValidation", "-skipMacroValidation", "-skipPackageUpdates", "-disableAutomaticPackageResolution", "-onlyUsePackageVersionsFromResolvedFile"}
-	var knownSPMParams = []string{"-clonedSourcePackagesDirPath", "-packageDependencySCMToRegistryTransformation", "-packageAuthorizationProvider", "-defaultPackageRegistryURL"}
+// usedForShowBuildSettings reports whether -showBuildSettings accepts the option: a Swift package
+// flag, build setting override or user default (-IDEPackageSupportUseBuiltinSCM=YES changes how
+// packages are fetched).
+func usedForShowBuildSettings(o xcodecommand.Option) bool {
+	// A package flag missing its value (Unknown) would make -showBuildSettings fail before the
+	// archive reports it with xcodebuild's own message.
+	return o.Kind == xcodecommand.BuildSetting || o.Kind == xcodecommand.UserDefault || (showBuildSettingsSPMFlags[o.Name] && o.Kind != xcodecommand.Unknown)
+}
 
-	filteredShowbuildsettingsOptions := []string{}
-	for i, option := range xcodebuildAdditionalOptions {
-		if slices.Contains(knownSPMFlags, option) {
-			filteredShowbuildsettingsOptions = append(filteredShowbuildsettingsOptions, option)
-			continue
-		}
-		if slices.Contains(knownSPMParams, option) && i+1 < len(xcodebuildAdditionalOptions) {
-			filteredShowbuildsettingsOptions = append(filteredShowbuildsettingsOptions, option, xcodebuildAdditionalOptions[i+1])
-			continue
-		}
-		if strings.Contains(option, "=") { // Append build setting overrides, example: BUNDLE_IDENTIFIER=io.bitrise.sample
-			filteredShowbuildsettingsOptions = append(filteredShowbuildsettingsOptions, option)
-			continue
-		}
-	}
-
-	return filteredShowbuildsettingsOptions
+// filterSPMAdditionalOptions narrows the xcodebuild_options input to what -showBuildSettings accepts.
+func filterSPMAdditionalOptions(opts xcodecommand.Options) xcodecommand.Options {
+	return opts.Filter(usedForShowBuildSettings)
 }
 
 func determineExportMethod(desiredExportMethod string, archiveExportMethod exportoptions.Method, logger log.Logger) (exportoptions.Method, error) {
